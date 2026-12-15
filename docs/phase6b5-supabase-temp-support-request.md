@@ -1,0 +1,17 @@
+# Draft Supabase support request for PUBLIC TEMP compatibility
+
+We operate the development project **heritej-pulse-dev** (`bwzxffzzvjlncuxutffy`) in Mumbai on Supabase PostgreSQL **17.12**. We are reviewing a dedicated, read-only public website login through the shared Supavisor transaction pooler. The public login will have no role memberships, ownership, BYPASSRLS, permanent schema CREATE or application writes. It is intended to read only selected columns under RLS. A separate operator uses the session pooler for approved schema changes.
+
+Our read-only catalog snapshot showed database-level CONNECT and TEMP granted to PUBLIC and direct TEMP for the database owner and `dashboard_user`. We require the public website credential to have no effective TEMP so a leaked credential cannot create temporary relations or use them to occupy database resources. Per-role revocation cannot override a grant to PUBLIC. Removing PUBLIC TEMP alone would remove effective TEMP from 27 of 30 observed roles, including seven LOGIN roles. We have not changed the shared ACL. Available top-level statement telemetry did not show TEMP DDL, and we understand that it does not cover every managed or nested workflow.
+
+We would appreciate guidance on the following:
+
+1. Does Supabase support revoking TEMP from PUBLIC on the project database on this PostgreSQL version? If supported, does Supabase recommend preserving specific explicit grants or using a supported provisioning mechanism?
+2. Which effective roles need TEMP during routine or exceptional behavior for Auth, Storage, shared Supavisor connection/reconnect/failover, Realtime, ETL, replication, the SQL/dashboard tools, pg_cron or other scheduled work, and managed maintenance, backup, restore and upgrades?
+3. Do newly created or recreated managed roles, service jobs or extension workers rely on the default PUBLIC TEMP privilege? Can an upgrade or repair reset the ACL or create a role that lacks a required grant?
+4. Can Supabase confirm an explicit restoration roster for this project configuration? Which roles may change with provider releases, and how should an operator verify the roster before a change?
+5. For isolation without a shared ACL change, which separate read database or separate project patterns are supported with Supavisor and restricted credentials? Are there plan or architecture constraints for publishing a public-only projection and promptly withdrawing records?
+6. What provider-equivalent staging setup, representative workloads and success criteria do you recommend? We would test account/session operations, object metadata and access, pool reconnection/role changes, Realtime and jobs, dashboards, backups and a maintenance window with the runtime login disabled until verified.
+7. If a provider workflow regresses after the change, are there rollback procedures beyond restoring the exact captured database ACL, stopping public traffic and disabling the affected login? Could workload health require reconnections, job resets, provider intervention or other recovery steps?
+
+Our proposed rollout keeps separate approvals for the database ACL, migration, credential and deployment. Before any trial we would record the exact ACL and effective role/membership state. If a trial were supported, it would take place first in staging within a controlled window, with an explicit rollback and post-rollback service checks. Please identify any workflow this plan would miss.

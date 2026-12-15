@@ -1,0 +1,18 @@
+{
+  "frontendRoot": "C:\\Users\\ntkr3\\Downloads\\heritej-pulse\\heritage-pulse-web-app-december-2026-latest",
+  "method": "Run python docs/frontend-integrity.py with the frontend root as its sole argument",
+  "gitStatus": "No Git repository at the frontend checkout or its parents",
+  "before": {
+    "sha256": "ba9741b316b9eeae08eb4639f6b9b770b51e3a0e170e29ccedd8fe566b49c572",
+    "files": 20476,
+    "directories": 1191,
+    "links": 0
+  },
+  "after": {
+    "sha256": "ba9741b316b9eeae08eb4639f6b9b770b51e3a0e170e29ccedd8fe566b49c572",
+    "files": 20476,
+    "directories": 1191,
+    "links": 0
+  },
+  "match": true
+}

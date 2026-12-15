@@ -1,0 +1,349 @@
+[
+  {
+    "description": "canonical HTTPS host and port",
+    "input": "HTTPS://WWW.PIB.GOV.IN:443/PressReleasePage.aspx?reg=3&PRID=2288292&lang=1#references",
+    "expected": "https://www.pib.gov.in/PressReleasePage.aspx?reg=3&PRID=2288292&lang=1#references"
+  },
+  {
+    "description": "official PIB query",
+    "input": "https://pib.gov.in/PressReleasePage.aspx?PRID=2288292",
+    "expected": "https://pib.gov.in/PressReleasePage.aspx?PRID=2288292"
+  },
+  {
+    "description": "official PIB mobile release",
+    "input": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2347694&lang=2&reg=48",
+    "expected": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2347694&lang=2&reg=48"
+  },
+  {
+    "description": "ordinary path",
+    "input": "https://www.unesco.org/en/world-heritage",
+    "expected": "https://www.unesco.org/en/world-heritage"
+  },
+  {
+    "description": "safe numbered anchor",
+    "input": "https://www.unesco.org/en/world-heritage#section-2",
+    "expected": "https://www.unesco.org/en/world-heritage#section-2"
+  },
+  {
+    "description": "safe references anchor",
+    "input": "https://www.unesco.org/en/world-heritage#references",
+    "expected": "https://www.unesco.org/en/world-heritage#references"
+  },
+  {
+    "description": "safe history anchor",
+    "input": "https://www.unesco.org/en/world-heritage#history",
+    "expected": "https://www.unesco.org/en/world-heritage#history"
+  },
+  {
+    "description": "encoded space in public path",
+    "input": "https://www.unesco.org/en/World%20Heritage/",
+    "expected": "https://www.unesco.org/en/World%20Heritage/"
+  },
+  {
+    "description": "missing URL",
+    "input": null,
+    "expected": null
+  },
+  {
+    "description": "non-string object",
+    "input": {
+      "url": "https://www.unesco.org"
+    },
+    "expected": null
+  },
+  {
+    "description": "HTTP",
+    "input": "http://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292",
+    "expected": null
+  },
+  {
+    "description": "JavaScript",
+    "input": "javascript:alert(1)",
+    "expected": null
+  },
+  {
+    "description": "data",
+    "input": "data:text/plain,fixture",
+    "expected": null
+  },
+  {
+    "description": "file",
+    "input": "file:///fixture",
+    "expected": null
+  },
+  {
+    "description": "FTP",
+    "input": "ftp://www.unesco.org/fixture",
+    "expected": null
+  },
+  {
+    "description": "userinfo",
+    "input": "https://name:fixture-secret@www.pib.gov.in/PressReleasePage.aspx?PRID=2288292",
+    "expected": null
+  },
+  {
+    "description": "empty host",
+    "input": "https:///en/history",
+    "expected": null
+  },
+  {
+    "description": "bad host label",
+    "input": "https://-news.unesco.org/history",
+    "expected": null
+  },
+  {
+    "description": "protocol-relative",
+    "input": "//www.unesco.org/history",
+    "expected": null
+  },
+  {
+    "description": "backslash",
+    "input": "https://www.unesco.org\\@example.org/history",
+    "expected": null
+  },
+  {
+    "description": "control character",
+    "input": "https://www.unesco.org/he\nritage",
+    "expected": null
+  },
+  {
+    "description": "encoded control",
+    "input": "https://www.unesco.org/en/%0aarchive",
+    "expected": null
+  },
+  {
+    "description": "encoded slash",
+    "input": "https://www.unesco.org/en/a%2fb",
+    "expected": null
+  },
+  {
+    "description": "encoded delimiter",
+    "input": "https://www.unesco.org/en/a%3fredirect%3dx",
+    "expected": null
+  },
+  {
+    "description": "double encoded separator",
+    "input": "https://www.unesco.org/en/a%252fb",
+    "expected": null
+  },
+  {
+    "description": "dot segment",
+    "input": "https://www.unesco.org/en/../archive",
+    "expected": null
+  },
+  {
+    "description": "repeated slash",
+    "input": "https://www.unesco.org//archive",
+    "expected": null
+  },
+  {
+    "description": "invalid high port",
+    "input": "https://www.unesco.org:65536/archive",
+    "expected": null
+  },
+  {
+    "description": "non-default port",
+    "input": "https://www.unesco.org:8443/archive",
+    "expected": null
+  },
+  {
+    "description": "ambiguous port",
+    "input": "https://www.unesco.org:0443/archive",
+    "expected": null
+  },
+  {
+    "description": "trailing host dot",
+    "input": "https://www.unesco.org./archive",
+    "expected": null
+  },
+  {
+    "description": "Unicode host",
+    "input": "https://musée.example.org/archive",
+    "expected": null
+  },
+  {
+    "description": "punycode",
+    "input": "https://xn--muse-dpa.example.org/archive",
+    "expected": null
+  },
+  {
+    "description": "unsafe Unicode path",
+    "input": "https://www.unesco.org/en/a‮b",
+    "expected": null
+  },
+  {
+    "description": "leading whitespace",
+    "input": " https://www.unesco.org/history",
+    "expected": null
+  },
+  {
+    "description": "localhost",
+    "input": "https://localhost/archive",
+    "expected": null
+  },
+  {
+    "description": "loopback literal",
+    "input": "https://127.0.0.1/archive",
+    "expected": null
+  },
+  {
+    "description": "integer IPv4",
+    "input": "https://2130706433/archive",
+    "expected": null
+  },
+  {
+    "description": "hex IPv4 components",
+    "input": "https://0x7f.0x0.0x0.0x1/archive",
+    "expected": null
+  },
+  {
+    "description": "IPv6",
+    "input": "https://[::1]/archive",
+    "expected": null
+  },
+  {
+    "description": "private IPv4",
+    "input": "https://10.10.0.2/archive",
+    "expected": null
+  },
+  {
+    "description": "link-local metadata",
+    "input": "https://169.254.169.254/archive",
+    "expected": null
+  },
+  {
+    "description": "internal metadata DNS",
+    "input": "https://metadata.google.internal/archive",
+    "expected": null
+  },
+  {
+    "description": "loopback alias",
+    "input": "https://127-0-0-1.nip.io/archive",
+    "expected": null
+  },
+  {
+    "description": "shortener",
+    "input": "https://bit.ly/archive",
+    "expected": null
+  },
+  {
+    "description": "redirect endpoint",
+    "input": "https://www.unesco.org/redirect.aspx",
+    "expected": null
+  },
+  {
+    "description": "account route",
+    "input": "https://www.unesco.org/account/login",
+    "expected": null
+  },
+  {
+    "description": "known opaque path token",
+    "input": "https://www.unesco.org/archive/eyJhbGciOi.fakefixture.signature",
+    "expected": null
+  },
+  {
+    "description": "expiry and auth",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&Token=fixture-secret&expires=2",
+    "expected": null
+  },
+  {
+    "description": "signed AWS parameters",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&X-Amz-Signature=fixture",
+    "expected": null
+  },
+  {
+    "description": "signed Google parameters",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&X-Goog-Credential=fixture",
+    "expected": null
+  },
+  {
+    "description": "tracking parameter",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&utm_source=campaign",
+    "expected": null
+  },
+  {
+    "description": "encoded security key",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&to%6ben=fixture",
+    "expected": null
+  },
+  {
+    "description": "encoded routing key",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?%50RID=2288292",
+    "expected": null
+  },
+  {
+    "description": "duplicate key",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&PRID=2347694",
+    "expected": null
+  },
+  {
+    "description": "mixed-case duplicate",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&prid=2347694",
+    "expected": null
+  },
+  {
+    "description": "nested redirect parameter",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&return_url=https%3A%2F%2Fexample.org",
+    "expected": null
+  },
+  {
+    "description": "case-changed PIB path",
+    "input": "https://www.pib.gov.in/pressreleasepage.aspx?PRID=2288292",
+    "expected": null
+  },
+  {
+    "description": "unapproved publisher parameters",
+    "input": "https://www.unesco.org/en/world-heritage?id=1",
+    "expected": null
+  },
+  {
+    "description": "missing primary query",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?lang=1",
+    "expected": null
+  },
+  {
+    "description": "ambiguous query delimiter",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292;lang=1",
+    "expected": null
+  },
+  {
+    "description": "unknown query on recognized host path",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288292&key=fixture",
+    "expected": null
+  },
+  {
+    "description": "empty query",
+    "input": "https://www.pib.gov.in/PressReleasePage.aspx?",
+    "expected": null
+  },
+  {
+    "description": "encoded anchor",
+    "input": "https://www.unesco.org/en/world-heritage#section%2D2",
+    "expected": null
+  },
+  {
+    "description": "sensitive fragment",
+    "input": "https://www.unesco.org/en/world-heritage#access-token-fixture",
+    "expected": null
+  },
+  {
+    "description": "script-like fragment",
+    "input": "https://www.unesco.org/en/world-heritage#javascript:alert(1)",
+    "expected": null
+  },
+  {
+    "description": "nested URL fragment",
+    "input": "https://www.unesco.org/en/world-heritage#https://example.org",
+    "expected": null
+  },
+  {
+    "description": "overlong fragment",
+    "input": "https://www.unesco.org/en/world-heritage#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected": null
+  },
+  {
+    "description": "overlong URL",
+    "input": "https://www.unesco.org/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-/heritage-heritage-heritage-heritage-heritage-heritage-heritage-heritage-",
+    "expected": null
+  }
+]

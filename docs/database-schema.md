@@ -1,0 +1,34 @@
+# PostgreSQL application schema
+
+Application models live under `heritej`, which should stay outside the Supabase Data API exposed schemas. The migration creates four tables and seeds only role definitions.
+
+| Table                   | Keys, relationships and history                                                                                                                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `heritej.app_profiles`  | `user_id uuid` is the primary key and references `auth.users.id` through a migration-owned SQL foreign key. Stores display name, active flag, and timestamps.                                                                                  |
+| `heritej.roles`         | Stable code primary key, display name and description. Initial codes are `admin`, `editor`, `writer`, `publisher`.                                                                                                                             |
+| `heritej.role_grants`   | UUID primary key. User, granting actor and role foreign keys, granted and revoked times. Null grant actor is reserved for manual bootstrap. A partial unique index on user and role where `revoked_at IS NULL` enforces a single active grant. |
+| `heritej.audit_entries` | UUID primary key, optional actor foreign key, action, resource kind and ID, minimal before/after metadata, request UUID and timestamp. Admin APIs append entries and page by timestamp plus UUID.                                              |
+
+Role lookups, audit ordering and actor/resource queries have supporting indexes. The migration adds display-name and timestamp checks. Revocation uses the database clock so host clock differences cannot place revocation before a grant.
+
+Supabase owns every object under `auth`. Prisma manages only the application tables. The minimal Auth model is marked externally managed and exists to represent the primary-key reference. The reviewed SQL FK to the Auth primary key uses `ON DELETE RESTRICT ON UPDATE RESTRICT`. This prevents an Auth account deletion from bypassing offboarding and last-admin protection. App grant and audit relations also restrict profile deletion. An approved offboarding or erasure workflow must preserve required audit evidence and explicitly handle those relationships before deleting an Auth account. Generate and review future migrations against an isolated PostgreSQL fixture with the minimal Auth table and fixture roles. Use the checked-in migration SQL for remote deployment. Review every diff for Auth changes and preservation of the FK and application policies.
+
+The migration revokes schema and table access from browser Data API roles and enables RLS. Approve a separate runtime login with limited table and column grants before deploying. The supplied role-grant script adds policies scoped to that login. Nest still owns user-level authorization because a direct Prisma connection runs as the designated database login, not the request's Supabase identity. The owner and any bypass role must remain outside Vercel runtime credentials.
+
+## Phase 3 public content
+
+The next migration adds application-owned content, categories, image metadata and ordered asset placements in the same private schema. Content has an independent public byline and no dependency on staff records. See the [public content API and data model](public-content-api.md).
+
+## Phase 4B public website
+
+| Object                                  | Role                                                                                                                                                                                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content` additions                     | Presentation discriminator, subtitle, bounded reading time, region slug and bounded public metadata and Visual Story section JSON. The default presentation preserves existing article records and links. Ordered media supports an optional visual card placement. |
+| `content_category_links`                | Active secondary taxonomy using the existing categories. Primary and secondary membership is counted once per item and category.                                                                                                                                    |
+| `events`                                | Publication and visibility, lifecycle, category, cover, organizer display information, canonical geography, public description blocks and timestamps.                                                                                                               |
+| `event_sessions`                        | FK to event with kind, optional title, start, optional end, and timezone. Timed and all-day intervals share UTC instants. All-day values must be local midnights with an exclusive end. Events without sessions represent TBD. No recurrence rules are stored.      |
+| `event_media` and `content_event_links` | Ordered shared media assets and curated event/content relationships, with eligibility checked again at read time.                                                                                                                                                   |
+
+The additive migration follows identity and content. It stores a generated search vector for allowlisted text, including the public source label, byline and subtitle, and indexes the vector with a partial GIN index. PostgreSQL can apply RLS without recomputing the vector for each eligible row. The new tables use RLS and the same private schema. The separate Phase 4B grant script gives the existing restricted runtime login SELECT permissions. Browser roles receive no permissions. Public reads also use explicit visibility predicates and set UTC within each transaction so connection pool or server timezones do not change publication boundaries. The current homepage uses the content/event reads and requires no placement tables.
+
+The runtime has no public write route. The future dashboard will need a separate authenticated authoring path, a review and publish workflow, a UTC write transaction, and validated content/media fields before publishing. See [dashboard integration notes](editorial-cms.md) and the [migration runbook](migration-runbook.md).

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+src/generated/
+.npm-cache/
+.prisma-cache/
+.vercel/
+.env*
+!.env.example
+*.log
+
+.phase2-local/

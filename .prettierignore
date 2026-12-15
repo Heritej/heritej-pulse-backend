@@ -1,0 +1,8 @@
+dist/
+coverage/
+src/generated/
+.npm-cache/
+.vercel/
+package-lock.json
+
+.phase2-local/

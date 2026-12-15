@@ -1,0 +1,349 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["auth", "heritej"]
+}
+
+/// Supabase-managed. Prisma Migrate treats this table as external.
+model SupabaseAuthUser {
+  id      String      @id @db.Uuid
+  profile AppProfile?
+
+  @@map("users")
+  @@schema("auth")
+}
+
+model AppProfile {
+  authUser     SupabaseAuthUser @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "app_profiles_auth_users_fkey")
+  userId       String           @id @map("user_id") @db.Uuid
+  displayName  String           @map("display_name") @db.VarChar(100)
+  isActive     Boolean          @default(true) @map("is_active")
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roleGrants   RoleGrant[]      @relation("RoleHolder")
+  grantsMade   RoleGrant[]      @relation("GrantActor")
+  auditEntries AuditEntry[]
+
+  @@map("app_profiles")
+  @@schema("heritej")
+}
+
+model Role {
+  code        String      @id @db.VarChar(32)
+  displayName String      @map("display_name") @db.VarChar(80)
+  description String      @db.VarChar(255)
+  grants      RoleGrant[]
+
+  @@map("roles")
+  @@schema("heritej")
+}
+
+model RoleGrant {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  roleCode   String      @map("role_code") @db.VarChar(32)
+  grantedBy  String?     @map("granted_by") @db.Uuid
+  grantedAt  DateTime    @default(dbgenerated("clock_timestamp()")) @map("granted_at") @db.Timestamptz(3)
+  revokedAt  DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  user       AppProfile  @relation("RoleHolder", fields: [userId], references: [userId], onDelete: Restrict)
+  grantActor AppProfile? @relation("GrantActor", fields: [grantedBy], references: [userId], onDelete: Restrict)
+  role       Role        @relation(fields: [roleCode], references: [code], onDelete: Restrict)
+
+  @@unique([userId, roleCode], map: "role_grants_one_active_key", where: { revokedAt: null })
+  @@index([roleCode, revokedAt, userId])
+  @@index([userId, grantedAt])
+  @@index([grantedBy])
+  @@map("role_grants")
+  @@schema("heritej")
+}
+
+model AuditEntry {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId  String?     @map("actor_user_id") @db.Uuid
+  action       String      @db.VarChar(64)
+  resourceType String      @map("resource_type") @db.VarChar(32)
+  resourceId   String      @map("resource_id") @db.Uuid
+  before       Json?
+  after        Json?
+  requestId    String      @map("request_id") @db.Uuid
+  createdAt    DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  actor        AppProfile? @relation(fields: [actorUserId], references: [userId], onDelete: Restrict)
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([actorUserId])
+  @@index([resourceType, resourceId, createdAt])
+  @@map("audit_entries")
+  @@schema("heritej")
+}
+
+enum ContentType {
+  article
+  news
+  editorial
+  heritage_story
+
+  @@map("content_type")
+  @@schema("heritej")
+}
+
+enum PublicationStatus {
+  draft
+  review
+  scheduled
+  published
+  archived
+  unpublished
+
+  @@map("publication_status")
+  @@schema("heritej")
+}
+
+enum ContentMediaRole {
+  inline
+  gallery
+  card
+
+  @@map("content_media_role")
+  @@schema("heritej")
+}
+
+model ContentCategory {
+  id           String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String                @db.VarChar(100)
+  slug         String                @unique @db.VarChar(120)
+  description  String?               @db.VarChar(500)
+  displayOrder Int                   @default(0) @map("display_order")
+  isActive     Boolean               @default(true) @map("is_active")
+  content      Content[]
+  events       Event[]
+  topics       ContentCategoryLink[]
+
+  @@index([isActive, displayOrder, slug])
+  @@map("content_categories")
+  @@schema("heritej")
+}
+
+model Content {
+  id                   String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type                 ContentType
+  title                String                   @db.VarChar(240)
+  slug                 String                   @unique @db.VarChar(120)
+  summary              String                   @db.VarChar(1000)
+  body                 Json                     @default("[]")
+  authorName           String?                  @map("author_name") @db.VarChar(120)
+  categoryId           String                   @map("category_id") @db.Uuid
+  category             ContentCategory          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  coverMediaId         String?                  @map("cover_media_id") @db.Uuid
+  cover                ContentMediaAsset?       @relation("ContentCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  media                ContentMedia[]
+  status               PublicationStatus        @default(draft)
+  publishedAt          DateTime?                @map("published_at") @db.Timestamptz(3)
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  seoTitle             String?                  @map("seo_title") @db.VarChar(120)
+  seoDescription       String?                  @map("seo_description") @db.VarChar(320)
+  featured             Boolean                  @default(false)
+  presentation         ContentPresentation      @default(article)
+  subtitle             String?                  @db.VarChar(240)
+  readTimeMinutes      Int?                     @map("read_time_minutes")
+  regionSlug           String?                  @map("region_slug") @db.VarChar(120)
+  publicMetadata       Json                     @default("{}") @map("public_metadata")
+  visualSections       Json                     @default("[]") @map("visual_sections")
+  /// SQL-generated from allowlisted public display fields.
+  searchVector         Unsupported("tsvector")? @default(dbgenerated("public_content_search((title)::text, (summary)::text, body, (subtitle)::text, (author_name)::text, public_metadata)")) @map("search_vector")
+  /// Stored generated by SQL. Read explicitly through the public projection loader.
+  publicDocumentV1     Json?                    @default(dbgenerated("heritej_projection.document_v2(body, public_metadata, visual_sections, (presentation = 'visual_story'::content_presentation), (type = 'editorial'::content_type))")) @map("public_document_v1") @ignore
+  publicSearchVectorV1 Unsupported("tsvector")? @default(dbgenerated("public_content_search((title)::text, (summary)::text, heritej_projection.body_v1(body), (subtitle)::text, (author_name)::text, heritej_projection.metadata_v1(public_metadata))")) @map("public_search_vector_v1")
+  topics               ContentCategoryLink[]
+  eventLinks           ContentEventLink[]
+
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, type, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([categoryId, status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, featured, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([coverMediaId])
+  @@index([searchVector], map: "content_public_search_idx", type: Gin, where: raw("((status = 'published'::publication_status) AND (published_at IS NOT NULL))"))
+  @@index([publicSearchVectorV1], map: "content_public_search_v1_idx", type: Gin, where: raw("((status = 'published'::publication_status) AND (published_at IS NOT NULL))"))
+  @@map("content")
+  @@schema("heritej")
+}
+
+model ContentMediaAsset {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bucket      String         @db.VarChar(63)
+  objectPath  String         @map("object_path") @db.VarChar(1024)
+  mimeType    String         @map("mime_type") @db.VarChar(100)
+  altText     String?        @map("alt_text") @db.VarChar(300)
+  caption     String?        @db.VarChar(500)
+  credit      String?        @db.VarChar(300)
+  width       Int?
+  height      Int?
+  isPublic    Boolean        @default(false) @map("is_public")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  covers      Content[]      @relation("ContentCover")
+  placements  ContentMedia[]
+  eventCovers Event[]        @relation("EventCover")
+  eventMedia  EventMedia[]
+
+  @@unique([bucket, objectPath])
+  @@map("content_media_assets")
+  @@schema("heritej")
+}
+
+model ContentMedia {
+  contentId String            @map("content_id") @db.Uuid
+  mediaId   String            @map("media_id") @db.Uuid
+  role      ContentMediaRole
+  position  Int
+  content   Content           @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  asset     ContentMediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([contentId, role, position])
+  @@index([mediaId])
+  @@map("content_media")
+  @@schema("heritej")
+}
+
+enum ContentPresentation {
+  article
+  visual_story
+
+  @@map("content_presentation")
+  @@schema("heritej")
+}
+
+model ContentCategoryLink {
+  contentId  String          @map("content_id") @db.Uuid
+  categoryId String          @map("category_id") @db.Uuid
+  content    Content         @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  category   ContentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([contentId, categoryId])
+  @@index([categoryId, contentId])
+  @@map("content_category_links")
+  @@schema("heritej")
+}
+
+enum EventLifecycle {
+  confirmed
+  cancelled
+  postponed
+
+  @@map("event_lifecycle")
+  @@schema("heritej")
+}
+
+enum EventAccess {
+  free
+  paid
+  unknown
+
+  @@map("event_access")
+  @@schema("heritej")
+}
+
+enum EventMode {
+  in_person
+  online
+  hybrid
+
+  @@map("event_mode")
+  @@schema("heritej")
+}
+
+enum EventSessionKind {
+  timed
+  all_day
+
+  @@map("event_session_kind")
+  @@schema("heritej")
+}
+
+model Event {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug             String             @unique @db.VarChar(120)
+  title            String             @db.VarChar(240)
+  summary          String             @db.VarChar(1000)
+  publicDetails    Json               @default("[]") @map("public_details")
+  /// Stored generated by SQL. Read explicitly through the public projection loader.
+  publicDetailsV1  Json?              @default(dbgenerated("heritej_projection.event_details_v1(public_details)")) @map("public_details_v1") @ignore
+  categoryId       String             @map("category_id") @db.Uuid
+  category         ContentCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  coverMediaId     String?            @map("cover_media_id") @db.Uuid
+  cover            ContentMediaAsset? @relation("EventCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  status           PublicationStatus  @default(draft)
+  publishedAt      DateTime?          @map("published_at") @db.Timestamptz(3)
+  restricted       Boolean            @default(false)
+  lifecycle        EventLifecycle     @default(confirmed)
+  featured         Boolean            @default(false)
+  access           EventAccess        @default(unknown)
+  mode             EventMode
+  venueName        String?            @map("venue_name") @db.VarChar(240)
+  stateSlug        String?            @map("state_slug") @db.VarChar(120)
+  stateName        String?            @map("state_name") @db.VarChar(120)
+  citySlug         String?            @map("city_slug") @db.VarChar(120)
+  cityName         String?            @map("city_name") @db.VarChar(120)
+  publicAddress    String?            @map("public_address") @db.VarChar(500)
+  mapUrl           String?            @map("map_url") @db.VarChar(1024)
+  organizerName    String?            @map("organizer_name") @db.VarChar(160)
+  organizerWebsite String?            @map("organizer_website") @db.VarChar(1024)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions         EventSession[]
+  media            EventMedia[]
+  contentLinks     ContentEventLink[]
+
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([categoryId, status])
+  @@index([stateSlug, citySlug, status])
+  @@index([coverMediaId])
+  @@map("events")
+  @@schema("heritej")
+}
+
+model EventSession {
+  id       String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId  String           @map("event_id") @db.Uuid
+  event    Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title    String?          @db.VarChar(160)
+  kind     EventSessionKind
+  startsAt DateTime         @map("starts_at") @db.Timestamptz(3)
+  endsAt   DateTime?        @map("ends_at") @db.Timestamptz(3)
+  timeZone String           @map("time_zone") @db.VarChar(64)
+
+  @@index([eventId, startsAt, id])
+  @@index([startsAt])
+  @@map("event_sessions")
+  @@schema("heritej")
+}
+
+model EventMedia {
+  eventId  String            @map("event_id") @db.Uuid
+  mediaId  String            @map("media_id") @db.Uuid
+  position Int
+  event    Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  asset    ContentMediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([eventId, position])
+  @@index([mediaId])
+  @@map("event_media")
+  @@schema("heritej")
+}
+
+model ContentEventLink {
+  contentId String  @map("content_id") @db.Uuid
+  eventId   String  @map("event_id") @db.Uuid
+  position  Int
+  content   Content @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  event     Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([contentId, eventId])
+  @@index([eventId, position, contentId])
+  @@map("content_event_links")
+  @@schema("heritej")
+}
