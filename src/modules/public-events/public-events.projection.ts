@@ -6,6 +6,7 @@ import {
   categorySelect,
   mediaSelect,
   publicImage,
+  publicVideo,
 } from '../public-content/public-content.projection.js';
 import type { PublicMediaLocation } from '../public-content/public-content.projection.js';
 import { httpsUrl, plainText } from '../public-content/public-query.js';
@@ -177,6 +178,10 @@ export function projectEventDetail(
       schedule: projectSchedule(session),
     })),
     publicDetails: publicDetails(row.publicDetails),
+    videos: row.media.flatMap(({ asset }) => {
+      const video = publicVideo(asset, location);
+      return video ? [video] : [];
+    }),
     gallery: row.media.flatMap(({ asset }) => {
       const image = publicImage(asset, location);
       return image ? [image] : [];
